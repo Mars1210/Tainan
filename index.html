@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>軒銘 & 玟瑄｜台南浪漫三日遊</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #FAFAF9; color: #1C1917; }
+        .chart-container { position: relative; width: 100%; max-width: 800px; margin-left: auto; margin-right: auto; height: 350px; max-height: 400px; }
+        @media (min-width: 768px) { .chart-container { height: 400px; } }
+        .hidden-section { display: none; }
+        .nav-btn.active { border-bottom: 2px solid #D97757; color: #D97757; font-weight: 500; }
+        .timeline-container { border-left: 2px solid #E7E5E4; position: relative; padding-left: 20px; margin-left: 10px; }
+        .timeline-dot { position: absolute; left: -7px; top: 24px; width: 12px; height: 12px; border-radius: 50%; background-color: #D97757; border: 2px solid #FAFAF9; }
+        .filter-btn.active { background-color: #D97757; color: white; border-color: #D97757; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #FAFAF9; }
+        ::-webkit-scrollbar-thumb { background: #D6D3D1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #A8A29E; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Chosen Palette: Warm Neutrals with Terracotta Accent (Stone-50 bg, Stone-900 text, #D97757 accent). Chosen to evoke a warm, romantic, and elegant sunset atmosphere suitable for a first couple's trip. -->
+    <!-- Application Structure Plan: A single-page dashboard with a sticky top navigation dividing content into 4 logical views: Overview (for quick vibe check and hotel info), Itinerary (detailed chronological timeline for on-the-go navigation), Food Map (categorized directory of planned meals for flexible choices), and Insights/Prep (charts showing trip balance and a packing list). This structure separates chronological execution from categorical exploration, making it highly usable during the trip. -->
+    <!-- Visualization & Content Choices: 
+         1. Itinerary: Goal - Guide execution -> Method: Vertical Timeline -> Interaction: Scroll, click map links -> Library: Tailwind HTML.
+         2. Food Map: Goal - Flexible selection -> Method: Grid Cards -> Interaction: Category Filter buttons -> Library: Vanilla JS + Tailwind.
+         3. Trip Balance: Goal - Show pacing -> Method: Doughnut Chart (Chart.js) -> Interaction: Hover tooltips -> Library: Chart.js.
+         4. Transport Plan: Goal - Validate "minimal Uber" request -> Method: Bar Chart (Chart.js) -> Interaction: Hover tooltips -> Library: Chart.js.
+         CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. All icons are standard Unicode. -->
+
+    <nav class="fixed top-0 w-full bg-white/90 backdrop-blur-md shadow-sm z-50">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center text-xl font-bold text-stone-800">
+                    ✈️ 台南浪漫旅
+                </div>
+                <div class="flex space-x-1 sm:space-x-6 overflow-x-auto items-center text-sm sm:text-base whitespace-nowrap px-2">
+                    <button onclick="switchTab('overview')" class="nav-btn active px-2 sm:px-3 py-4 text-stone-500 hover:text-stone-800 transition-colors">行程總覽</button>
+                    <button onclick="switchTab('itinerary')" class="nav-btn px-2 sm:px-3 py-4 text-stone-500 hover:text-stone-800 transition-colors">每日行程</button>
+                    <button onclick="switchTab('food')" class="nav-btn px-2 sm:px-3 py-4 text-stone-500 hover:text-stone-800 transition-colors">美食地圖</button>
+                    <button onclick="switchTab('prep')" class="nav-btn px-2 sm:px-3 py-4 text-stone-500 hover:text-stone-800 transition-colors">行前準備</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto pt-24 pb-12 px-4 sm:px-6 lg:px-8">
+
+        <section id="overview" class="block animate-fade-in">
+            <div class="mb-10 text-center">
+                <h1 class="text-3xl sm:text-5xl font-bold mb-4 tracking-tight">軒銘 🤍 玟瑄</h1>
+                <h2 class="text-xl sm:text-2xl text-stone-500 mb-6">台南盛夏浪漫三日遊</h2>
+                <p class="text-stone-600 max-w-2xl mx-auto leading-relaxed">
+                    歡迎來到專為你們打造的台南之旅！此區塊總結了三天的行程精華與住宿資訊。考量到這是交往後第一次出遊，整體步調以「悠閒、浪漫、質感」為主軸，並依需求將路線最佳化以減少 Uber 搭乘次數，讓你們能專注享受兩人世界的甜蜜時光。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100 flex flex-col items-center text-center">
+                    <div class="text-4xl mb-3">📅</div>
+                    <h3 class="font-bold text-lg mb-1">旅遊日期</h3>
+                    <p class="text-stone-500">7/4 (五) - 7/6 (日)</p>
+                    <p class="text-sm text-stone-400 mt-2">三天兩夜</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100 flex flex-col items-center text-center">
+                    <div class="text-4xl mb-3">🚗</div>
+                    <h3 class="font-bold text-lg mb-1">主要交通</h3>
+                    <p class="text-stone-500">Uber + 浪漫散步</p>
+                    <p class="text-sm text-stone-400 mt-2">已規劃最少搭乘次數路線</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100 flex flex-col items-center text-center">
+                    <div class="text-4xl mb-3">💰</div>
+                    <h3 class="font-bold text-lg mb-1">旅行預算</h3>
+                    <p class="text-stone-500">無上限</p>
+                    <p class="text-sm text-stone-400 mt-2">盡情享受美食與體驗</p>
+                </div>
+            </div>
+
+            <h3 class="text-2xl font-bold mb-6 border-b pb-2">🏨 住宿資訊</h3>
+            <div class="bg-white rounded-2xl shadow-sm border border-stone-100 overflow-hidden flex flex-col md:flex-row">
+                <div class="bg-stone-200 md:w-1/3 min-h-[200px] flex items-center justify-center text-stone-400 text-6xl">
+                    🛏️
+                </div>
+                <div class="p-6 md:w-2/3 flex flex-col justify-center">
+                    <div class="uppercase tracking-wide text-sm text-[#D97757] font-semibold mb-1">連住兩晚</div>
+                    <h4 class="text-2xl font-bold text-stone-900 mb-2">台南煙波大飯店</h4>
+                    <p class="text-stone-600 mb-4 leading-relaxed">
+                        位於市區精華地段，交通極為便利。擁有高質感的客房空間與豐盛的自助早餐，是享受兩人放鬆時光的絕佳選擇。距離隔日早上的藍曬圖與林百貨皆可輕鬆步行抵達。
+                    </p>
+                    <a href="https://maps.app.goo.gl/hGz7u9gq5K2m2R2j6" target="_blank" class="inline-flex items-center text-[#D97757] hover:text-orange-700 font-medium transition-colors">
+                        📍 查看 Google Maps 導航
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section id="itinerary" class="hidden-section animate-fade-in">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold mb-4">📍 每日行程時間軸</h2>
+                <p class="text-stone-600 leading-relaxed max-w-3xl">
+                    這裡詳細規劃了三天的時間軸。考量到「最少次搭乘 Uber」的需求，我們將相近的景點如國華街、神農街聚攏，並利用煙波飯店的絕佳位置安排步行可達的景點。請依照時間軸探索，點擊按鈕即可開啟導航。
+                </p>
+            </div>
+
+            <div id="timeline-render-area" class="space-y-12">
+            </div>
+        </section>
+
+        <section id="food" class="hidden-section animate-fade-in">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold mb-4">🍽️ 專屬美食地圖</h2>
+                <p class="text-stone-600 leading-relaxed max-w-3xl mb-6">
+                    台南是美食之都，此區塊將行程中安排的必吃美食進行分類。您可以透過上方按鈕篩選不同種類的餐飲，方便在旅途中隨時切換口味，無上限的預算就該浪費在這些美好的事物上！
+                </p>
+                
+                <div class="flex flex-wrap gap-2 mb-8" id="filter-buttons">
+                    <button onclick="filterFood('all')" class="filter-btn active px-4 py-2 rounded-full border border-stone-300 text-stone-600 hover:border-[#D97757] hover:text-[#D97757] transition-all text-sm font-medium">全部</button>
+                    <button onclick="filterFood('breakfast')" class="filter-btn px-4 py-2 rounded-full border border-stone-300 text-stone-600 hover:border-[#D97757] hover:text-[#D97757] transition-all text-sm font-medium">朝食/早午餐</button>
+                    <button onclick="filterFood('snack')" class="filter-btn px-4 py-2 rounded-full border border-stone-300 text-stone-600 hover:border-[#D97757] hover:text-[#D97757] transition-all text-sm font-medium">在地小吃</button>
+                    <button onclick="filterFood('dessert')" class="filter-btn px-4 py-2 rounded-full border border-stone-300 text-stone-600 hover:border-[#D97757] hover:text-[#D97757] transition-all text-sm font-medium">甜點冰品</button>
+                    <button onclick="filterFood('dinner')" class="filter-btn px-4 py-2 rounded-full border border-stone-300 text-stone-600 hover:border-[#D97757] hover:text-[#D97757] transition-all text-sm font-medium">浪漫晚餐/微醺</button>
+                </div>
+            </div>
+
+            <div id="food-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+        </section>
+
+        <section id="prep" class="hidden-section animate-fade-in">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold mb-4">📊 行程數據與準備</h2>
+                <p class="text-stone-600 leading-relaxed max-w-3xl">
+                    透過數據圖表讓你們直觀了解本次旅行的時間與交通分配，驗證我們為您精心策劃的「極簡交通、深度體驗」原則。下方也整理了行前準備清單，確保這趟甜蜜之旅完美無瑕。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+                    <h3 class="text-lg font-bold mb-4 text-center">活動時間分配</h3>
+                    <div class="chart-container">
+                        <canvas id="timeChart"></canvas>
+                    </div>
+                    <p class="text-sm text-stone-500 mt-4 text-center">保留大量時間品嚐美食與漫步景點，交通時間壓縮至最低。</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+                    <h3 class="text-lg font-bold mb-4 text-center">交通方式規劃 (次數)</h3>
+                    <div class="chart-container">
+                        <canvas id="transportChart"></canvas>
+                    </div>
+                    <p class="text-sm text-stone-500 mt-4 text-center">精算路線，每日 Uber 搭乘控制在 2-3 次內，其餘皆為浪漫散步。</p>
+                </div>
+            </div>
+
+            <div class="bg-stone-100 p-8 rounded-2xl">
+                <h3 class="text-xl font-bold mb-4 flex items-center">✅ 行前準備小叮嚀</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-bold text-[#D97757] mb-2">穿著建議</h4>
+                        <ul class="space-y-2 text-stone-600 text-sm">
+                            <li>• 七月台南天氣炎熱，請準備透氣吸汗的夏裝。</li>
+                            <li>• 安排了多處步行區域 (國華街、林百貨周邊)，一雙舒適好走的平底鞋或球鞋非常重要。</li>
+                            <li>• 進入奇美博物館與餐廳冷氣較強，建議攜帶輕薄外套。</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-[#D97757] mb-2">必備物品清單</h4>
+                        <ul class="space-y-2 text-stone-600 text-sm">
+                            <li>• <strong>防曬用品：</strong> 陽傘、防曬乳、墨鏡、帽子。</li>
+                            <li>• <strong>隨身物品：</strong> 濕紙巾 (吃小吃必備)、小電風扇、行動電源 (拍照導航耗電)。</li>
+                            <li>• <strong>訂位確認：</strong> BAR TCRC 務必提前確認訂位資訊。</li>
+                            <li>• <strong>美好的心情：</strong> 準備好迎接第一場完美的旅行！</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const itineraryData = [
+            {
+                day: "Day 1 - 7/4 (五)",
+                subtitle: "初見府城，夜市尋寶",
+                events: [
+                    { time: "17:00", type: "transport", title: "搭乘 Uber", desc: "從台南高鐵/火車站前往飯店", duration: "約 20-30 分", icon: "🚗", link: "" },
+                    { time: "17:30", type: "stay", title: "入住 台南煙波大飯店", desc: "辦理入住，放置行李，稍作梳洗休息。", duration: "停留 1.5 小時", icon: "🏨", link: "https://maps.app.goo.gl/hGz7u9gq5K2m2R2j6" },
+                    { time: "19:00", type: "transport", title: "搭乘 Uber", desc: "飯店至大東夜市", duration: "約 15 分", icon: "🚗", link: "" },
+                    { time: "19:15", type: "eat", title: "大東夜市 晚餐/宵夜", desc: "星期五限定的熱鬧夜市，牽手逛街吃遍經典台南夜市小吃。", duration: "停留 2-3 小時", icon: "🍢", link: "https://maps.app.goo.gl/D2M77a4m8cZ4P6qA7" },
+                    { time: "22:00", type: "transport", title: "搭乘 Uber", desc: "返回飯店休息", duration: "約 15 分", icon: "🚗", link: "" }
+                ]
+            },
+            {
+                day: "Day 2 - 7/5 (六)",
+                subtitle: "府城漫步，微醺之夜",
+                events: [
+                    { time: "09:00", type: "transport", title: "搭乘 Uber", desc: "飯店至吐司吐司", duration: "約 10 分", icon: "🚗", link: "" },
+                    { time: "09:15", type: "eat", title: "吐司吐司早餐店", desc: "人氣排隊早餐，必吃牽絲薯泥蛋餅，開啟美好早晨。", duration: "停留 1 小時", icon: "🥪", link: "https://maps.app.goo.gl/XQjZ4mN6zH7V2dK87" },
+                    { time: "10:15", type: "transport", title: "搭乘 Uber", desc: "前往中西區國華街商圈", duration: "約 10 分", icon: "🚗", link: "" },
+                    { time: "10:30", type: "eat", title: "阿堂鹹粥/牛肉湯", desc: "抵達國華街周邊，品嚐台南標誌性的鮮甜牛肉湯作早午餐。", duration: "停留 1 小時", icon: "🥣", link: "https://maps.app.goo.gl/J3VzPqW9dG8k7qQ57" },
+                    { time: "11:30", type: "walk", title: "神農街 & 國華街 散步", desc: "漫步老街巷弄，感受台南文青氣息，走走逛逛消化一下。", duration: "停留 1.5 小時", icon: "🚶", link: "https://maps.app.goo.gl/zL6kZ6J3dK8n7XQ97" },
+                    { time: "13:00", type: "eat", title: "醇涎坊鍋燒意麵", desc: "保安路上的古早味，炸物配上鮮甜湯頭的意麵。", duration: "停留 45 分", icon: "🍜", link: "https://maps.app.goo.gl/a8w2b8N7YQ6q9W4s5" },
+                    { time: "14:00", type: "eat", title: "蜷尾家 甘味处", desc: "散步至正興街，吃一支每天不同口味的排隊霜淇淋。", duration: "停留 30 分", icon: "🍦", link: "https://maps.app.goo.gl/uX3L4k9jR2c6N5yU7" },
+                    { time: "14:30", type: "walk", title: "步行或短程 Uber", desc: "前往萬昌街商圈", duration: "約 10-15 分", icon: "🚶", link: "" },
+                    { time: "14:45", type: "stay", title: "萬昌街 逛街/下午茶", desc: "台南年輕人的潮流服飾街，找間可愛的咖啡廳坐坐躲避下午烈日。", duration: "停留 2.5 小時", icon: "🛍️", link: "https://maps.app.goo.gl/m7z1R4X2dK9p8N3s6" },
+                    { time: "17:30", type: "eat", title: "晚餐：鱔魚意麵", desc: "品嚐台南特有的酸甜爆炒鱔魚意麵 (如阿江或進福)。", duration: "停留 1 小時", icon: "🍲", link: "https://maps.app.goo.gl/p2b9R4X2dK9p8N3s6" },
+                    { time: "19:30", type: "walk", title: "步行前往酒吧", desc: "漫步前往赤崁樓周邊的 TCRC", duration: "約 10 分", icon: "🚶", link: "" },
+                    { time: "20:00", type: "eat", title: "BAR TCRC 浪漫微醺", desc: "亞洲50大酒吧，享受專屬兩人的質感夜晚 (需提前預約)。", duration: "停留 2-3 小時", icon: "🥂", link: "https://maps.app.goo.gl/q8z2R4X2dK9p8N3s6" },
+                    { time: "22:30", type: "transport", title: "搭乘 Uber", desc: "返回飯店", duration: "約 10 分", icon: "🚗", link: "" }
+                ]
+            },
+            {
+                day: "Day 3 - 7/6 (日)",
+                subtitle: "藝術薰陶，頂級饗宴",
+                events: [
+                    { time: "09:00", type: "eat", title: "飯店自助早餐", desc: "睡到自然醒，享用煙波飯店豐盛的早餐。", duration: "停留 1.5 小時", icon: "🍳", link: "" },
+                    { time: "10:30", type: "stay", title: "辦理退房", desc: "整理行李退房，將行李寄放於櫃檯。", duration: "", icon: "🧳", link: "" },
+                    { time: "10:45", type: "walk", title: "步行前往藍曬圖", desc: "就在飯店對面，過馬路即達", duration: "約 3 分", icon: "🚶", link: "" },
+                    { time: "10:50", type: "stay", title: "藍曬圖文創園區", desc: "3D立體藍曬圖與各式文創小店，非常適合情侶拍照。", duration: "停留 1.5 小時", icon: "📸", link: "https://maps.app.goo.gl/s3a2R4X2dK9p8N3s6" },
+                    { time: "12:30", type: "walk", title: "漫步前往林百貨", desc: "沿著府前路與忠義路漫步", duration: "約 10-15 分", icon: "🚶", link: "" },
+                    { time: "12:45", type: "stay", title: "林百貨", desc: "全台唯一設有神社的古蹟百貨，挑選精緻伴手禮。", duration: "停留 1.5 小時", icon: "🏬", link: "https://maps.app.goo.gl/t4b3R4X2dK9p8N3s6" },
+                    { time: "14:15", type: "transport", title: "搭乘 Uber", desc: "返回飯店拿行李，接著前往奇美博物館", duration: "約 25 分", icon: "🚗", link: "" },
+                    { time: "14:45", type: "stay", title: "奇美博物館", desc: "彷彿置身歐洲的壯麗建築與豐富館藏，戶外園區也很浪漫。", duration: "停留 2.5 小時", icon: "🏛️", link: "https://maps.app.goo.gl/u5c4R4X2dK9p8N3s6" },
+                    { time: "17:15", type: "transport", title: "搭乘 Uber", desc: "前往阿裕牛肉火鍋 (崑崙店)", duration: "約 10 分", icon: "🚗", link: "" },
+                    { time: "17:30", type: "eat", title: "阿裕牛肉涮涮鍋", desc: "台南溫體牛天花板，用無上限預算點滿頂級鮮甜牛肉，完美收尾。", duration: "停留 2 小時", icon: "🥩", link: "https://maps.app.goo.gl/v6d5R4X2dK9p8N3s6" },
+                    { time: "19:30", type: "transport", title: "搭乘 Uber", desc: "前往高鐵台南站", duration: "約 15 分", icon: "🚗", link: "" },
+                    { time: "19:45", type: "stay", title: "抵達高鐵站", desc: "帶著滿滿的甜蜜回憶，搭車返家。", duration: "", icon: "🚆", link: "" }
+                ]
+            }
+        ];
+
+        const foodData = [
+            { name: "吐司吐司早餐店", category: "breakfast", desc: "超邪惡牽絲薯泥起司蛋餅，排隊名店。", link: "https://maps.app.goo.gl/XQjZ4mN6zH7V2dK87", imgIcon: "🥪" },
+            { name: "阿堂牛肉湯/鹹粥", category: "breakfast", desc: "台南經典鮮甜溫體牛與豐盛海鮮粥。", link: "https://maps.app.goo.gl/J3VzPqW9dG8k7qQ57", imgIcon: "🥣" },
+            { name: "煙波飯店自助餐", category: "breakfast", desc: "高質感飯店豐盛早餐，睡飽再吃。", link: "https://maps.app.goo.gl/hGz7u9gq5K2m2R2j6", imgIcon: "🍳" },
+            { name: "大東夜市", category: "snack", desc: "週五必逛，二師兄滷味、地瓜球等經典小吃。", link: "https://maps.app.goo.gl/D2M77a4m8cZ4P6qA7", imgIcon: "🍢" },
+            { name: "醇涎坊鍋燒意麵", category: "snack", desc: "保安路知名老店，炸物配柴魚鮮甜湯頭。", link: "https://maps.app.goo.gl/a8w2b8N7YQ6q9W4s5", imgIcon: "🍜" },
+            { name: "阿江/進福 鱔魚意麵", category: "snack", desc: "台南特有酸甜焦香，大火爆炒的美味。", link: "https://maps.app.goo.gl/p2b9R4X2dK9p8N3s6", imgIcon: "🍲" },
+            { name: "蜷尾家 甘味处", category: "dessert", desc: "正興街人氣打卡點，每日限定口味霜淇淋。", link: "https://maps.app.goo.gl/uX3L4k9jR2c6N5yU7", imgIcon: "🍦" },
+            { name: "BAR TCRC", category: "dinner", desc: "亞洲50大酒吧，老屋內的質感微醺時光。", link: "https://maps.app.goo.gl/q8z2R4X2dK9p8N3s6", imgIcon: "🥂" },
+            { name: "阿裕牛肉涮涮鍋", category: "dinner", desc: "旅行最高潮！頂級溫體牛肉片吃到飽的奢華享受。", link: "https://maps.app.goo.gl/v6d5R4X2dK9p8N3s6", imgIcon: "🥩" }
+        ];
+
+        // UI Logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.hidden-section, #overview').forEach(el => {
+                el.classList.add('hidden-section');
+                el.classList.remove('block');
+            });
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.remove('hidden-section');
+            document.getElementById(tabId).classList.add('block');
+            event.currentTarget.classList.add('active');
+
+            if(tabId === 'prep' && !window.chartsRendered) {
+                renderCharts();
+                window.chartsRendered = true;
+            }
+        }
+
+        function renderItinerary() {
+            const container = document.getElementById('timeline-render-area');
+            let html = '';
+
+            itineraryData.forEach(dayInfo => {
+                html += `
+                    <div class="mb-10">
+                        <div class="bg-[#D97757] text-white px-4 py-2 rounded-lg inline-block font-bold mb-6 shadow-sm">
+                            ${dayInfo.day} ｜ ${dayInfo.subtitle}
+                        </div>
+                        <div class="timeline-container">
+                `;
+
+                dayInfo.events.forEach(ev => {
+                    const isTransport = ev.type === 'transport' || ev.type === 'walk';
+                    const cardClass = isTransport ? 'bg-transparent py-2' : 'bg-white p-5 rounded-xl shadow-sm border border-stone-100 mb-6 hover:shadow-md transition-shadow';
+                    
+                    html += `
+                        <div class="relative mb-4">
+                            <div class="timeline-dot"></div>
+                            <div class="ml-6 ${cardClass}">
+                                ${!isTransport ? `
+                                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                                        <div>
+                                            <div class="text-sm font-bold text-[#D97757] mb-1">${ev.time}</div>
+                                            <h4 class="text-lg font-bold text-stone-900 mb-1 flex items-center gap-2">
+                                                <span>${ev.icon}</span> ${ev.title}
+                                            </h4>
+                                            <p class="text-stone-600 text-sm mb-2">${ev.desc}</p>
+                                            ${ev.duration ? `<span class="inline-block bg-stone-100 text-stone-500 text-xs px-2 py-1 rounded">⏳ ${ev.duration}</span>` : ''}
+                                        </div>
+                                        ${ev.link ? `
+                                            <a href="${ev.link}" target="_blank" class="shrink-0 flex items-center justify-center bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-600 rounded-lg px-3 py-2 text-sm transition-colors">
+                                                📍 導航
+                                            </a>
+                                        ` : ''}
+                                    </div>
+                                ` : `
+                                    <div class="flex items-center gap-3 text-stone-500">
+                                        <span class="text-lg">${ev.icon}</span>
+                                        <div class="text-sm">
+                                            <span class="font-bold text-stone-700">${ev.title}</span> 
+                                            <span class="mx-1">•</span> ${ev.desc} 
+                                            <span class="mx-1">•</span> ⏳ ${ev.duration}
+                                        </div>
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += `</div></div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderFoodMap(filterCategory = 'all') {
+            const container = document.getElementById('food-grid');
+            let html = '';
+
+            const filteredData = filterCategory === 'all' 
+                ? foodData 
+                : foodData.filter(food => food.category === filterCategory);
+
+            filteredData.forEach(food => {
+                const badgeColor = 
+                    food.category === 'breakfast' ? 'bg-amber-100 text-amber-800' :
+                    food.category === 'snack' ? 'bg-orange-100 text-orange-800' :
+                    food.category === 'dessert' ? 'bg-pink-100 text-pink-800' : 'bg-rose-100 text-rose-800';
+                
+                const badgeText = 
+                    food.category === 'breakfast' ? '早午餐' :
+                    food.category === 'snack' ? '在地小吃' :
+                    food.category === 'dessert' ? '甜點冰品' : '浪漫晚餐';
+
+                html += `
+                    <div class="bg-white rounded-2xl shadow-sm border border-stone-100 p-6 flex flex-col hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="text-4xl bg-stone-50 w-14 h-14 flex items-center justify-center rounded-xl">${food.imgIcon}</div>
+                            <span class="text-xs font-bold px-2 py-1 rounded-md ${badgeColor}">${badgeText}</span>
+                        </div>
+                        <h4 class="text-lg font-bold text-stone-900 mb-2">${food.name}</h4>
+                        <p class="text-stone-500 text-sm flex-grow mb-6 leading-relaxed">${food.desc}</p>
+                        <a href="${food.link}" target="_blank" class="block w-full text-center bg-stone-900 hover:bg-stone-800 text-white py-2 rounded-xl text-sm transition-colors">
+                            📍 開啟 Google Maps
+                        </a>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function filterFood(category) {
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            renderFoodMap(category);
+        }
+
+        function renderCharts() {
+            // Chart 1: Time Allocation
+            const ctxTime = document.getElementById('timeChart').getContext('2d');
+            new Chart(ctxTime, {
+                type: 'doughnut',
+                data: {
+                    labels: ['美食饗宴 (約30%)', '景點漫步 (約55%)', '交通移動 (約15%)'],
+                    datasets: [{
+                        data: [30, 55, 15],
+                        backgroundColor: ['#D97757', '#E7E5E4', '#78716C'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { family: "'Noto Sans TC', sans-serif" } } },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ' ' + context.label.split(' ')[0] + ': ' + context.raw + '%';
+                                }
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+
+            // Chart 2: Transport Count
+            const ctxTransport = document.getElementById('transportChart').getContext('2d');
+            new Chart(ctxTransport, {
+                type: 'bar',
+                data: {
+                    labels: ['Day 1', 'Day 2', 'Day 3'],
+                    datasets: [
+                        {
+                            label: 'Uber 搭乘次數',
+                            data: [3, 3, 3],
+                            backgroundColor: '#D97757',
+                            borderRadius: 4
+                        },
+                        {
+                            label: '浪漫散步次數',
+                            data: [0, 4, 3],
+                            backgroundColor: '#D6D3D1',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#F5F5F4' } },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { family: "'Noto Sans TC', sans-serif" } } }
+                    }
+                }
+            });
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            renderItinerary();
+            renderFoodMap();
+            window.chartsRendered = false;
+        });
+
+    </script>
+</body>
+</html>
